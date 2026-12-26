@@ -161,6 +161,14 @@
   // ── Block management ──────────────────────────────────────────────
 
   function addBlock(original, translated, source = "mic") {
+    // 既存の未完了ブロックの全文字を即座に表示させ、自動非表示タイマーを確実に開始する
+    blocks.forEach(b => {
+      b.querySelectorAll(".char:not(.shown)").forEach(c => c.classList.add("shown"));
+      if (!b._autoHideScheduled) {
+        scheduleAutoHide(b);
+      }
+    });
+
     twTimers.forEach(t => clearTimeout(t));
     twTimers = [];
     while (blocks.length >= S.maxBlocks) fadeOutAndRemove(blocks.shift());
@@ -210,15 +218,22 @@
   }
 
   function scheduleAutoHide(blockEl) {
-    if (!S.displayDuration) return;
-    hideTimers.push(setTimeout(() => {
+    if (!S.displayDuration || !blockEl || blockEl._autoHideScheduled) return;
+    blockEl._autoHideScheduled = true;
+    const timer = setTimeout(() => {
       blocks = blocks.filter(b => b !== blockEl);
       fadeOutAndRemove(blockEl);
-    }, S.displayDuration));
+    }, S.displayDuration);
+    hideTimers.push(timer);
+    blockEl._hideTimer = timer;
   }
 
   function fadeOutAndRemove(el) {
     if (!el || !el.parentNode) return;
+    if (el._hideTimer) {
+      clearTimeout(el._hideTimer);
+      el._hideTimer = null;
+    }
     el.classList.remove("visible");
     el.classList.add("fading-out");
     el.addEventListener("transitionend", () => { if (el.parentNode) el.parentNode.removeChild(el); }, { once: true });

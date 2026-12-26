@@ -221,7 +221,7 @@ class SettingsWindow:
         self._loading     = True
 
         self.root = tk.Tk()
-        self.root.title("SubtitLocar 設定パネル v0.10")
+        self.root.title("SubtitLocar 設定パネル v0.12")
         self.root.geometry("520x760")
         self.root.configure(bg=BG)
         self.root.resizable(True, True)
@@ -253,7 +253,7 @@ class SettingsWindow:
         # Initialize Overlay Window Manager
         try:
             from overlay_window import OverlayWindowManager
-            self.overlay_mgr = OverlayWindowManager()
+            self.overlay_mgr = OverlayWindowManager(master=self.root)
             
             def _pos_changed(x, y):
                 self.settings["overlayX"] = x
@@ -982,8 +982,11 @@ def start_settings_window(settings_queue: asyncio.Queue,
                            loop: asyncio.AbstractEventLoop,
                            status_queue=None) -> threading.Thread:
     def _run():
-        win = SettingsWindow(settings_queue, loop, status_queue)
-        win.run()
+        try:
+            win = SettingsWindow(settings_queue, loop, status_queue)
+            win.run()
+        except Exception:
+            logger.exception("SettingsUI thread terminated unexpectedly")
 
     t = threading.Thread(target=_run, daemon=True, name="SettingsUI")
     t.start()

@@ -79,9 +79,11 @@ class OverlayWindowManager:
     2. TextWindow (for crisp, solid/semi-solid text with outline)
     """
     
-    def __init__(self, font_family: str = "Noto Sans JP"):
+    def __init__(self, master: Optional[tk.Misc] = None, font_family: str = "Noto Sans JP"):
         init_dpi_awareness()
         
+        self._master = master
+        self._owns_root = master is None
         self.font_family = font_family
         self.current_text = ""
         
@@ -118,10 +120,13 @@ class OverlayWindowManager:
         self._setup_windows()
         
     def _setup_windows(self):
-        """Create Tkinter root and the dual windows."""
-        self.root = tk.Tk()
-        self.root.withdraw()  # Hide main root window
-        self.measure_font = tkfont.Font(family=self.font_family)
+        """Create Tkinter root (if not provided) and the dual windows."""
+        if self._owns_root:
+            self.root = tk.Tk()
+            self.root.withdraw()  # Hide main root window
+        else:
+            self.root = self._master
+        self.measure_font = tkfont.Font(root=self.root, family=self.font_family)
         
         # Retrieve primary screen dimensions
         self.screen_w = self.root.winfo_screenwidth()
@@ -445,7 +450,7 @@ class OverlayWindowManager:
 
     def run_step(self):
         """Run Tkinter loop non-blocking step by calling update."""
-        if self.root:
+        if self._owns_root and self.root:
             try:
                 self.root.update()
             except Exception:
